@@ -45,6 +45,9 @@
 
   .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 12px}
   .bar .count{color:var(--muted);font-size:14px}
+  .bar .left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .view-seg button{display:inline-flex;align-items:center;gap:5px;padding:5px 10px}
+  .view-seg svg{width:15px;height:15px}
   .bar .group{display:flex;gap:8px;flex-wrap:wrap}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px;text-decoration:none;white-space:nowrap}
   .btn:hover{border-color:#c5cad3}
@@ -55,7 +58,7 @@
   .btn[disabled]{opacity:.5;cursor:not-allowed}
   .hidden{display:none!important}
 
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,260px));justify-content:center;gap:16px}
   .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
   .thumb{position:relative;background:#e9ebef;padding:12px;cursor:zoom-in;display:flex;align-items:center;justify-content:center}
   .thumb canvas{display:block;width:100%;height:auto;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.08)}
@@ -74,6 +77,14 @@
 
   .empty{text-align:center;color:var(--muted);padding:16px 0 0;font-size:14px}
   footer{margin-top:36px;color:var(--muted);font-size:12.5px;text-align:center}
+
+  /* Layouts: single image centred, stacked list */
+  .grid.single{grid-template-columns:minmax(0,360px);justify-content:center}
+  .grid.stack{grid-template-columns:minmax(0,420px);justify-content:center}
+  @media (max-width:560px){
+    .grid.single{grid-template-columns:minmax(0,300px)}
+    .grid.stack{grid-template-columns:minmax(0,1fr)}
+  }
 
   /* Lightbox */
   .lb{position:fixed;inset:0;z-index:50;background:rgba(12,14,18,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
@@ -118,7 +129,13 @@
 
 
   <div class="bar hidden" id="bar">
-    <div class="count" id="count"></div>
+    <div class="left">
+      <div class="count" id="count"></div>
+      <div class="seg view-seg hidden" role="group" aria-label="Layout" id="viewSeg">
+        <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Grid</button>
+        <button type="button" data-view="stack" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="4" width="14" height="7" rx="1"/><rect x="5" y="13" width="14" height="7" rx="1"/></svg>Stack</button>
+      </div>
+    </div>
     <div class="group">
       <button type="button" class="btn hidden" id="shareAll">Share all</button>
       <button type="button" class="btn primary hidden" id="dlAll">Download all</button>
@@ -190,7 +207,7 @@
   'use strict';
 
   // ---------- State ----------
-  const state = { W: 1080, H: 1440, bg: 'white', color: '#f2ede4', pad: 0, fmt: 'image/jpeg' };
+  const state = { W: 1080, H: 1440, bg: 'white', color: '#f2ede4', pad: 0, fmt: 'image/jpeg', view: 'grid' };
   const items = [];           // {id, name, file, src(canvas), w, h, origW, origH, out(canvas), el, error}
   let seq = 0;
   let lbIndex = -1;
@@ -391,6 +408,10 @@
     $('dlAll').classList.toggle('hidden', ok < 2);
     $('dlAll').textContent = `Download all (${ok})`;
     $('shareAll').classList.toggle('hidden', !(offerShare && ok > 1));
+    const multi = items.length > 1;
+    $('viewSeg').classList.toggle('hidden', !multi);
+    grid.classList.toggle('single', items.length === 1);
+    grid.classList.toggle('stack', multi && state.view === 'stack');
   }
 
   function remove(it) {
@@ -451,6 +472,7 @@
   }
   wireSeg('sizeSeg', (b) => { state.W = +b.dataset.w; state.H = +b.dataset.h; rerenderAll(); });
   wireSeg('bgSeg', (b) => { state.bg = b.dataset.bg; rerenderAll(); });
+  wireSeg('viewSeg', (b) => { state.view = b.dataset.view; refreshBar(); });
   wireSeg('fmtSeg', (b) => { state.fmt = b.dataset.fmt; items.forEach(i => i.blob = null); refreshBar(); });
   $('bgColor').addEventListener('input', (e) => {
     state.color = e.target.value; state.bg = 'custom';
