@@ -120,7 +120,6 @@
         <button type="button" data-w="1080" data-h="1080" aria-pressed="false">1:1 <small>1080×1080</small></button>
         <button type="button" data-w="1080" data-h="1920" aria-pressed="false">Story <small>1080×1920</small></button>
       </div>
-      <p class="hint" id="sizeHint"></p>
     </div>
 
     <div class="ctl">
@@ -140,7 +139,6 @@
         <input type="range" id="pad" min="0" max="20" step="1" value="0">
         <output id="padOut" for="pad">0%</output>
       </div>
-      <p class="hint">0% = image touches the canvas edges on its longer side.</p>
     </div>
 
     <div class="ctl">
@@ -447,16 +445,7 @@
       onPick(b);
     });
   }
-  function sizeHint() {
-    const h = {
-      '1080x1440': '3:4 shows uncropped in the feed and fills the profile grid tile. Post from the Instagram app; some scheduling tools only accept up to 4:5.',
-      '1080x1350': '4:5 works everywhere, including scheduling tools, but the profile grid trims a little from each side.',
-      '1080x1080': 'Square post.',
-      '1080x1920': 'Full-screen Story / Reel cover size.'
-    };
-    $('sizeHint').textContent = h[`${state.W}x${state.H}`] || '';
-  }
-  wireSeg('sizeSeg', (b) => { state.W = +b.dataset.w; state.H = +b.dataset.h; sizeHint(); rerenderAll(); });
+  wireSeg('sizeSeg', (b) => { state.W = +b.dataset.w; state.H = +b.dataset.h; rerenderAll(); });
   wireSeg('bgSeg', (b) => { state.bg = b.dataset.bg; rerenderAll(); });
   wireSeg('fmtSeg', (b) => { state.fmt = b.dataset.fmt; items.forEach(i => i.blob = null); refreshBar(); });
   $('bgColor').addEventListener('input', (e) => {
@@ -465,7 +454,6 @@
     rerenderAll();
   });
   $('pad').addEventListener('input', (e) => { state.pad = +e.target.value; $('padOut').textContent = state.pad + '%'; rerenderAll(); });
-  sizeHint();
 
   // ---------- Input: click, drag & drop, paste ----------
   fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
