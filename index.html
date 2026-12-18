@@ -65,6 +65,7 @@
   .info{font-size:12.5px;color:var(--muted);margin-top:2px}
   .info.warn{color:var(--warn)}
   .info.err{color:var(--danger)}
+  .info:empty{display:none}
   .actions{display:flex;gap:6px;padding:8px 12px 12px;margin-top:auto}
   .actions .btn{padding:6px 10px;font-size:13.5px}
   .actions .grow{flex:1}
@@ -338,7 +339,7 @@
     el.className = 'card';
     el.innerHTML = `
       <div class="thumb" role="button" tabindex="0" aria-label="Preview larger"><div class="ph">Processing…</div></div>
-      <div class="meta"><div class="name"></div><div class="info">Reading image…</div></div>
+      <div class="meta"><div class="name"></div><div class="info"></div></div>
       <div class="actions">
         <button type="button" class="btn primary grow" data-act="dl" disabled>Download</button>
         <button type="button" class="btn grow ${offerShare ? '' : 'hidden'}" data-act="share" disabled>Share</button>
@@ -377,9 +378,8 @@
     const c = it.out;
     c.setAttribute('aria-hidden', 'true');
     thumb.appendChild(c);
-    const lowRes = it.upscale > 1.5;
-    info.className = 'info' + (lowRes ? ' warn' : '');
-    info.textContent = `${it.origW}×${it.origH} → ${state.W}×${state.H} · ${it.fitInfo}` + (lowRes ? ' · low resolution, may look soft' : '');
+    info.className = 'info';
+    info.textContent = '';
     el.querySelectorAll('[data-act="dl"],[data-act="share"]').forEach(b => b.disabled = false);
   }
 
