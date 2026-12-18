@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fit any image onto a fixed Instagram canvas without cropping. Runs entirely in your browser — nothing is uploaded or stored.">
+<title>Insta Fit · No-crop Instagram canvas</title>
+<style>
+  :root{
+    --bg:#f3f4f6;--panel:#ffffff;--ink:#111318;--muted:#5f6672;--line:#e2e5ea;
+    --accent:#2f5bea;--accent-soft:#eef2fe;--danger:#b42318;--ok:#1a7f4b;--warn:#9a5b00;
+    --r:12px;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit;color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 48px}
+  header{padding:28px 0 4px}
+  h1{font-size:24px;margin:0 0 4px;font-weight:700}
+  .sub{margin:0;color:var(--muted)}
+  .privacy{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--ok);background:#e8f5ee;border-radius:999px;padding:4px 10px}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .controls{position:sticky;top:8px;z-index:5;margin:16px 0;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 24px}
+  .ctl .title{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13.5px;white-space:nowrap}
+  .seg button:hover{border-color:#c5cad3}
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .seg button small{opacity:.75;font-size:12px}
+  .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+  .range-row{display:flex;align-items:center;gap:10px}
+  .range-row output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  input[type=color]{width:34px;height:31px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:34px 20px;border:2px dashed #c9ced8;border-radius:var(--r);background:#fafbfc;cursor:pointer;transition:background .15s,border-color .15s}
+  .drop:hover{border-color:var(--accent)}
+  .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop strong{font-size:16px}
+  .drop span{color:var(--muted);font-size:13.5px}
+  .drop svg{width:34px;height:34px;color:var(--accent)}
+
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px}
+  .bar .count{color:var(--muted);font-size:14px}
+  .bar .group{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:14px;text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:#c5cad3}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+  .btn.ghost:hover{color:var(--danger)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .hidden{display:none!important}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .thumb{position:relative;background:#e9ebef;padding:12px;cursor:zoom-in;display:flex;align-items:center;justify-content:center}
+  .thumb canvas{display:block;width:100%;height:auto;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.08)}
+  .thumb .ph{width:100%;aspect-ratio:var(--ratio,3/4);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;background:#f6f7f9;border-radius:4px}
+  .meta{padding:10px 12px 4px}
+  .name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .info.warn{color:var(--warn)}
+  .info.err{color:var(--danger)}
+  .actions{display:flex;gap:6px;padding:8px 12px 12px;margin-top:auto}
+  .actions .btn{padding:6px 10px;font-size:13.5px}
+  .actions .grow{flex:1}
+
+  .empty{text-align:center;color:var(--muted);padding:26px 0 6px;font-size:14px}
+  footer{margin-top:36px;color:var(--muted);font-size:12.5px;text-align:center}
+
+  /* Lightbox */
+  .lb{position:fixed;inset:0;z-index:50;background:rgba(12,14,18,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+  .lb canvas{max-width:min(92vw,900px);max-height:calc(100vh - 150px);width:auto;height:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .lb .cap{color:#e6e8ec;font-size:13.5px;text-align:center}
+  .lb .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .lb .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+  .lb .btn.primary{background:var(--accent);border-color:var(--accent)}
+
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111318;color:#fff;padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+
+  @media (max-width:560px){
+    .wrap{padding:0 14px 40px}
+    h1{font-size:21px}
+    .controls{position:static}
+    .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .thumb{padding:8px}
+    .actions{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Insta Fit</h1>
+    <p class="sub">Drop in any image. It's placed whole, centred, on a fixed Instagram canvas, so Instagram has nothing left to crop.</p>
+    <div class="privacy">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      Runs in your browser. Nothing is uploaded or stored.
+    </div>
+  </header>
+
+  <section class="panel controls" aria-label="Settings">
+    <div class="ctl">
+      <span class="title" id="lbl-size">Canvas</span>
+      <div class="seg" role="group" aria-labelledby="lbl-size" id="sizeSeg">
+        <button type="button" data-w="1080" data-h="1440" aria-pressed="true">3:4 <small>1080×1440</small></button>
+        <button type="button" data-w="1080" data-h="1350" aria-pressed="false">4:5 <small>1080×1350</small></button>
+        <button type="button" data-w="1080" data-h="1080" aria-pressed="false">1:1 <small>1080×1080</small></button>
+        <button type="button" data-w="1080" data-h="1920" aria-pressed="false">Story <small>1080×1920</small></button>
+      </div>
+      <p class="hint" id="sizeHint"></p>
+    </div>
+
+    <div class="ctl">
+      <span class="title" id="lbl-bg">Background</span>
+      <div class="seg" role="group" aria-labelledby="lbl-bg" id="bgSeg">
+        <button type="button" data-bg="white" aria-pressed="true">White</button>
+        <button type="button" data-bg="black" aria-pressed="false">Black</button>
+        <button type="button" data-bg="blur" aria-pressed="false">Blurred photo</button>
+        <button type="button" data-bg="custom" aria-pressed="false">Colour</button>
+        <input type="color" id="bgColor" value="#f2ede4" aria-label="Custom background colour">
+      </div>
+    </div>
+
+    <div class="ctl">
+      <label class="title" for="pad">Margin around image</label>
+      <div class="range-row">
+        <input type="range" id="pad" min="0" max="20" step="1" value="0">
+        <output id="padOut" for="pad">0%</output>
+      </div>
+      <p class="hint">0% = image touches the canvas edges on its longer side.</p>
+    </div>
+
+    <div class="ctl">
+      <span class="title" id="lbl-fmt">Download as</span>
+      <div class="seg" role="group" aria-labelledby="lbl-fmt" id="fmtSeg">
+        <button type="button" data-fmt="image/jpeg" aria-pressed="true">JPG <small>high quality</small></button>
+        <button type="button" data-fmt="image/png" aria-pressed="false">PNG <small>lossless</small></button>
+      </div>
+    </div>
+  </section>
+
+  <label class="drop" id="drop" tabindex="0">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <strong>Drop images here, or click to choose</strong>
+    <span>JPG, PNG, WebP, GIF · several at once · you can also paste (Ctrl/⌘+V)</span>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </label>
+
+  <div class="bar hidden" id="bar">
+    <div class="count" id="count"></div>
+    <div class="group">
+      <button type="button" class="btn hidden" id="shareAll">Save all to phone</button>
+      <button type="button" class="btn primary" id="dlAll">Download all</button>
+      <button type="button" class="btn" id="clearAll">Clear</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid" aria-live="polite"></div>
+  <p class="empty" id="empty">Your fitted images will appear here.</p>
+
+  <footer>Insta Fit · images are processed in this browser tab and disappear when you close it.</footer>
+</div>
+
+<div class="lb hidden" id="lb" role="dialog" aria-modal="true" aria-label="Preview">
+  <canvas id="lbCanvas"></canvas>
+  <div class="cap" id="lbCap"></div>
+  <div class="row">
+    <button type="button" class="btn" id="lbPrev" aria-label="Previous image">← Prev</button>
+    <button type="button" class="btn primary" id="lbDl">Download</button>
+    <button type="button" class="btn hidden" id="lbShare">Save to phone</button>
+    <button type="button" class="btn" id="lbNext" aria-label="Next image">Next →</button>
+    <button type="button" class="btn" id="lbClose">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- State ----------
+  const state = { W: 1080, H: 1440, bg: 'white', color: '#f2ede4', pad: 0, fmt: 'image/jpeg' };
+  const items = [];           // {id, name, file, src(canvas), w, h, origW, origH, out(canvas), el, error}
+  let seq = 0;
+  let lbIndex = -1;
+
+  const SOURCE_MAX = 2048;    // working copy cap (longest side). Output never exceeds 1920 px.
+  const MAX_AREA = 16000000;  // stay under iOS Safari's canvas size limit
+
+  const $ = (id) => document.getElementById(id);
+  const grid = $('grid'), drop = $('drop'), fileInput = $('file');
+
+  // ---------- Canvas helpers ----------
+  function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function ctx(c) { const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; return x; }
+
+  // Halve repeatedly until within 2x of the target: much sharper than one big downscale.
+  function stepDown(src, sw, sh, tw, th) {
+    let cur = src, cw = sw, ch = sh;
+    while (cw > tw * 2 || ch > th * 2) {
+      let nw = Math.max(tw, Math.round(cw / 2)), nh = Math.max(th, Math.round(ch / 2));
+      if (nw * nh > MAX_AREA) { const k = Math.sqrt(MAX_AREA / (nw * nh)); nw = Math.max(tw, Math.floor(nw * k)); nh = Math.max(th, Math.floor(nh * k)); }
+      const c = makeCanvas(nw, nh);
+      ctx(c).drawImage(cur, 0, 0, cw, ch, 0, 0, nw, nh);
+      if (cur !== src) { cur.width = cur.height = 0; }
+      cur = c; cw = nw; ch = nh;
+    }
+    return { img: cur, w: cw, h: ch };
+  }
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url; // <img> applies the photo's EXIF rotation in all modern browsers
+    });
+  }
+
+  async function prepare(file) {
+    const { img, url } = await loadImage(file);
+    try {
+      const ow = img.naturalWidth, oh = img.naturalHeight;
+      if (!ow || !oh) throw new Error('decode');
+      const k = Math.min(1, SOURCE_MAX / Math.max(ow, oh));
+      const tw = Math.max(1, Math.round(ow * k)), th = Math.max(1, Math.round(oh * k));
+      const r = stepDown(img, ow, oh, tw, th);
+      const src = makeCanvas(tw, th);
+      ctx(src).drawImage(r.img, 0, 0, r.w, r.h, 0, 0, tw, th);
+      if (r.img !== img) r.img.width = r.img.height = 0;
+      return { src, w: tw, h: th, origW: ow, origH: oh };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  function bgFill() { return state.bg === 'black' ? '#000000' : state.bg === 'custom' ? state.color : '#ffffff'; }
+
+  function drawBlurBg(x, it, W, H) {
+    // Cover-fit a tiny copy, then scale it back up: a cheap blur that works in every browser.
+    const tw = Math.max(2, Math.round(W / 28)), th = Math.max(2, Math.round(H / 28));
+    const s = Math.max(tw / it.w, th / it.h);
+    const cw = Math.max(1, Math.round(it.w * s)), ch = Math.max(1, Math.round(it.h * s));
+    const r = stepDown(it.src, it.w, it.h, cw, ch);
+    const tiny = makeCanvas(tw, th);
+    ctx(tiny).drawImage(r.img, 0, 0, r.w, r.h, (tw - cw) / 2, (th - ch) / 2, cw, ch);
+    if (r.img !== it.src) r.img.width = r.img.height = 0;
+    const mid = makeCanvas(tw * 6, th * 6);
+    ctx(mid).drawImage(tiny, 0, 0, mid.width, mid.height);
+    x.drawImage(mid, 0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,0.10)';
+    x.fillRect(0, 0, W, H);
+  }
+
+  function render(it) {
+    const { W, H } = state;
+    const out = makeCanvas(W, H), x = ctx(out);
+    if (state.bg === 'blur') drawBlurBg(x, it, W, H);
+    else { x.fillStyle = bgFill(); x.fillRect(0, 0, W, H); }
+
+    const p = Math.round(Math.min(W, H) * state.pad / 100);
+    const bw = W - 2 * p, bh = H - 2 * p;
+    const s = Math.min(bw / it.w, bh / it.h);              // "contain": whole image, no crop
+    const dw = Math.max(1, Math.min(bw, Math.round(it.w * s)));
+    const dh = Math.max(1, Math.min(bh, Math.round(it.h * s)));
+    const dx = Math.round((W - dw) / 2), dy = Math.round((H - dh) / 2);
+
+    const r = stepDown(it.src, it.w, it.h, dw, dh);
+    x.drawImage(r.img, 0, 0, r.w, r.h, dx, dy, dw, dh);
+    if (r.img !== it.src) r.img.width = r.img.height = 0;
+
+    // How much the original had to be enlarged to fill the space (for a low-res warning)
+    it.upscale = dw / it.origW;
+    it.fitInfo = (dw >= bw - 1 && dh >= bh - 1) ? 'fills the canvas exactly'
+               : (dw >= bw - 1) ? 'space above & below' : 'space left & right';
+    it.out = out;
+    it.blob = null;
+  }
+
+  // ---------- UI ----------
+  function baseName(n) { return (n || 'image').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N}_\- ]+/gu, '').trim() || 'image'; }
+  function outName(it) { return `${baseName(it.name)}_${state.W}x${state.H}.${state.fmt === 'image/png' ? 'png' : 'jpg'}`; }
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function getBlob(it) {
+    if (it.blob && it.blobKey === key()) return Promise.resolve(it.blob);
+    return new Promise((resolve, reject) => {
+      it.out.toBlob((b) => {
+        if (!b) return reject(new Error('encode'));
+        it.blob = b; it.blobKey = key(); resolve(b);
+      }, state.fmt, state.fmt === 'image/jpeg' ? 0.95 : undefined);
+    });
+  }
+  const key = () => `${state.W}x${state.H}|${state.bg}|${state.color}|${state.pad}|${state.fmt}`;
+
+  function saveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  async function download(it) {
+    try { saveBlob(await getBlob(it), outName(it)); }
+    catch { toast('Could not create the file. Try PNG, or a smaller image.'); }
+  }
+
+  const canShareFiles = (() => {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] })); }
+    catch { return false; }
+  })();
+  const isTouch = matchMedia('(pointer:coarse)').matches;
+  const offerShare = canShareFiles && isTouch; // on phones, share sheet → "Save Image" goes straight to Photos
+
+  async function share(list) {
+    try {
+      const files = [];
+      for (const it of list) files.push(new File([await getBlob(it)], outName(it), { type: state.fmt }));
+      if (!navigator.canShare({ files })) { toast('Your browser cannot share these files. Use Download instead.'); return; }
+      await navigator.share({ files });
+    } catch (e) { if (e && e.name !== 'AbortError') toast('Sharing failed. Use Download instead.'); }
+  }
+
+  function cardFor(it) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="thumb" role="button" tabindex="0" aria-label="Preview larger"><div class="ph">Processing…</div></div>
+      <div class="meta"><div class="name"></div><div class="info">Reading image…</div></div>
+      <div class="actions">
+        <button type="button" class="btn primary grow" data-act="dl" disabled>Download</button>
+        <button type="button" class="btn ${offerShare ? '' : 'hidden'}" data-act="share" disabled>Save</button>
+        <button type="button" class="btn ghost" data-act="rm" aria-label="Remove">✕</button>
+      </div>`;
+    el.querySelector('.name').textContent = it.name;
+    el.querySelector('.name').title = it.name;
+    el.querySelector('.ph').style.setProperty('--ratio', `${state.W}/${state.H}`);
+    el.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-act]')?.dataset.act;
+      if (act === 'dl') download(it);
+      else if (act === 'share') share([it]);
+      else if (act === 'rm') remove(it);
+      else if (e.target.closest('.thumb') && it.out) openLb(items.indexOf(it));
+    });
+    el.querySelector('.thumb').addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && it.out) { e.preventDefault(); openLb(items.indexOf(it)); }
+    });
+    it.el = el;
+    return el;
+  }
+
+  function paint(it) {
+    const el = it.el; if (!el) return;
+    const info = el.querySelector('.info');
+    const thumb = el.querySelector('.thumb');
+    if (it.error) {
+      thumb.innerHTML = `<div class="ph" style="--ratio:${state.W}/${state.H}">Couldn't open</div>`;
+      info.className = 'info err';
+      info.textContent = it.error;
+      el.querySelectorAll('[data-act="dl"],[data-act="share"]').forEach(b => b.disabled = true);
+      return;
+    }
+    if (!it.out) return;
+    thumb.innerHTML = '';
+    const c = it.out;
+    c.setAttribute('aria-hidden', 'true');
+    thumb.appendChild(c);
+    const lowRes = it.upscale > 1.5;
+    info.className = 'info' + (lowRes ? ' warn' : '');
+    info.textContent = `${it.origW}×${it.origH} → ${state.W}×${state.H} · ${it.fitInfo}` + (lowRes ? ' · low resolution, may look soft' : '');
+    el.querySelectorAll('[data-act="dl"],[data-act="share"]').forEach(b => b.disabled = false);
+  }
+
+  function refreshBar() {
+    const ok = items.filter(i => i.out && !i.error).length;
+    $('bar').classList.toggle('hidden', items.length === 0);
+    $('empty').classList.toggle('hidden', items.length > 0);
+    $('count').textContent = `${items.length} image${items.length === 1 ? '' : 's'} · ${state.W}×${state.H}`;
+    $('dlAll').disabled = ok === 0;
+    $('dlAll').textContent = ok > 1 ? `Download all (${ok})` : 'Download';
+    $('shareAll').classList.toggle('hidden', !(offerShare && ok > 1));
+  }
+
+  function remove(it) {
+    const i = items.indexOf(it); if (i < 0) return;
+    items.splice(i, 1);
+    it.el?.remove();
+    if (it.src) it.src.width = it.src.height = 0;
+    if (it.out) it.out.width = it.out.height = 0;
+    refreshBar();
+  }
+
+  let queue = Promise.resolve();
+  function addFiles(fileList) {
+    const files = [...fileList].filter(f => f && (f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif|bmp)$/i.test(f.name)));
+    if (!files.length) { toast('No image files found.'); return; }
+    for (const file of files) {
+      const it = { id: ++seq, name: file.name || `pasted-${seq}.png`, file };
+      items.push(it);
+      grid.appendChild(cardFor(it));
+      // Process one at a time to keep memory low with big phone photos
+      queue = queue.then(async () => {
+        if (!items.includes(it)) return;
+        try {
+          Object.assign(it, await prepare(file));
+          render(it);
+        } catch {
+          it.error = /\.(heic|heif)$/i.test(it.name) || /heic|heif/i.test(file.type)
+            ? 'HEIC (iPhone) photos only open in Safari. Open this page in Safari, or export the photo as JPG.'
+            : 'This file could not be read as an image.';
+        }
+        paint(it); refreshBar();
+        await new Promise(r => setTimeout(r, 0));
+      });
+    }
+    refreshBar();
+  }
+
+  let rerenderPending = false;
+  function rerenderAll() {
+    if (rerenderPending) return;
+    rerenderPending = true;
+    requestAnimationFrame(() => {
+      rerenderPending = false;
+      for (const it of items) if (it.src && !it.error) { render(it); paint(it); }
+      refreshBar();
+      if (lbIndex >= 0) showLb();
+    });
+  }
+
+  // ---------- Controls ----------
+  function wireSeg(id, onPick) {
+    const seg = $(id);
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      onPick(b);
+    });
+  }
+  function sizeHint() {
+    const h = {
+      '1080x1440': '3:4 shows uncropped in the feed and fills the profile grid tile. Post from the Instagram app; some scheduling tools only accept up to 4:5.',
+      '1080x1350': '4:5 works everywhere, including scheduling tools, but the profile grid trims a little from each side.',
+      '1080x1080': 'Square post.',
+      '1080x1920': 'Full-screen Story / Reel cover size.'
+    };
+    $('sizeHint').textContent = h[`${state.W}x${state.H}`] || '';
+  }
+  wireSeg('sizeSeg', (b) => { state.W = +b.dataset.w; state.H = +b.dataset.h; sizeHint(); rerenderAll(); });
+  wireSeg('bgSeg', (b) => { state.bg = b.dataset.bg; rerenderAll(); });
+  wireSeg('fmtSeg', (b) => { state.fmt = b.dataset.fmt; items.forEach(i => i.blob = null); refreshBar(); });
+  $('bgColor').addEventListener('input', (e) => {
+    state.color = e.target.value; state.bg = 'custom';
+    $('bgSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bg === 'custom')));
+    rerenderAll();
+  });
+  $('pad').addEventListener('input', (e) => { state.pad = +e.target.value; $('padOut').textContent = state.pad + '%'; rerenderAll(); });
+  sizeHint();
+
+  // ---------- Input: click, drag & drop, paste ----------
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; drop.classList.add('over'); } });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) drop.classList.remove('over'); });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault(); dragDepth = 0; drop.classList.remove('over');
+    if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  });
+  window.addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData?.files || [])];
+    if (files.length) addFiles(files);
+  });
+
+  // ---------- Tiny ZIP writer (no compression; JPG/PNG are already compressed) ----------
+  const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  async function makeZip(entries) { // entries: [{name, blob}]
+    const enc = new TextEncoder(), parts = [], central = [];
+    const d = new Date(), dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    let offset = 0;
+    for (const e of entries) {
+      const data = new Uint8Array(await e.blob.arrayBuffer()), name = enc.encode(e.name), crc = crc32(data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+      parts.push(lh.buffer, name, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+      ch.setUint32(42, offset, true);
+      central.push(ch.buffer, name);
+      offset += 30 + name.length + data.length;
+    }
+    const cdSize = central.reduce((s, p) => s + (p.byteLength ?? p.length), 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+  }
+
+  // ---------- Bulk actions ----------
+  $('dlAll').addEventListener('click', async () => {
+    const ready = items.filter(i => i.out && !i.error);
+    if (!ready.length) return;
+    if (ready.length === 1) return download(ready[0]);
+    const btn = $('dlAll'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Preparing…';
+    try {
+      const used = new Set(), entries = [];
+      for (const it of ready) {
+        let n = outName(it), k = 2;
+        while (used.has(n)) n = outName(it).replace(/(\.\w+)$/, `-${k++}$1`);
+        used.add(n);
+        entries.push({ name: n, blob: await getBlob(it) });
+      }
+      saveBlob(await makeZip(entries), `insta-fit_${state.W}x${state.H}.zip`);
+    } catch { toast('Download failed. Try downloading images one by one.'); }
+    btn.disabled = false; btn.textContent = label;
+  });
+  $('shareAll').addEventListener('click', () => share(items.filter(i => i.out && !i.error)));
+  $('clearAll').addEventListener('click', () => { [...items].forEach(remove); closeLb(); });
+
+  // ---------- Lightbox ----------
+  const lb = $('lb'), lbCanvas = $('lbCanvas');
+  $('lbShare').classList.toggle('hidden', !offerShare);
+  function ready() { return items.filter(i => i.out && !i.error); }
+  function openLb(i) { lbIndex = ready().indexOf(items[i]); if (lbIndex < 0) return; lb.classList.remove('hidden'); document.body.style.overflow = 'hidden'; showLb(); $('lbClose').focus(); }
+  function closeLb() { lbIndex = -1; lb.classList.add('hidden'); document.body.style.overflow = ''; }
+  function showLb() {
+    const list = ready(); if (!list.length) return closeLb();
+    lbIndex = Math.min(lbIndex, list.length - 1);
+    const it = list[lbIndex];
+    lbCanvas.width = it.out.width; lbCanvas.height = it.out.height;
+    lbCanvas.getContext('2d').drawImage(it.out, 0, 0);
+    $('lbCap').textContent = `${it.name} · ${state.W}×${state.H} · ${lbIndex + 1} of ${list.length}`;
+    $('lbPrev').disabled = $('lbNext').disabled = list.length < 2;
+  }
+  function stepLb(d) { const n = ready().length; if (n < 2) return; lbIndex = (lbIndex + d + n) % n; showLb(); }
+  $('lbPrev').addEventListener('click', () => stepLb(-1));
+  $('lbNext').addEventListener('click', () => stepLb(1));
+  $('lbClose').addEventListener('click', closeLb);
+  $('lbDl').addEventListener('click', () => { const it = ready()[lbIndex]; if (it) download(it); });
+  $('lbShare').addEventListener('click', () => { const it = ready()[lbIndex]; if (it) share([it]); });
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+  window.addEventListener('keydown', (e) => {
+    if (lbIndex < 0) return;
+    if (e.key === 'Escape') closeLb();
+    else if (e.key === 'ArrowLeft') stepLb(-1);
+    else if (e.key === 'ArrowRight') stepLb(1);
+  });
+
+  refreshBar();
+})();
+</script>
+</body>
+</html>
