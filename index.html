@@ -130,7 +130,6 @@
 
   <div class="bar hidden" id="bar">
     <div class="left">
-      <div class="count" id="count"></div>
       <div class="seg view-seg hidden" role="group" aria-label="Layout" id="viewSeg">
         <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>Grid</button>
         <button type="button" data-view="stack" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="4" width="14" height="7" rx="1"/><rect x="5" y="13" width="14" height="7" rx="1"/></svg>Stack</button>
@@ -404,7 +403,6 @@
     const ok = items.filter(i => i.out && !i.error).length;
     $('bar').classList.toggle('hidden', items.length === 0);
     $('empty').classList.toggle('hidden', items.length > 0);
-    $('count').textContent = `${items.length} image${items.length === 1 ? '' : 's'} · ${state.W}×${state.H}`;
     $('dlAll').classList.toggle('hidden', ok < 2);
     $('dlAll').textContent = `Download all (${ok})`;
     $('shareAll').classList.toggle('hidden', !(offerShare && ok > 1));
