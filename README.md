@@ -46,6 +46,29 @@ Download `index.html` and open it in any modern browser. That's it. To host your
 
 HEIC photos (the iPhone default) only open in Safari. In other browsers, export the photo as JPG first.
 
+## Suggest changes
+
+Have an idea, found a bug, or want something to work differently? Suggestions are welcome.
+
+### Option 1: Open an issue (no coding needed)
+
+1. Sign in to GitHub. A free account is enough.
+2. Go to the **[Issues](https://github.com/iihmrstartups/insta-fit/issues)** tab of this repository.
+3. Click **New issue**.
+4. Give it a short title, for example *"Add a 16:9 canvas option"* or *"Share button doesn't work on my phone"*.
+5. Describe what you'd like or what went wrong. For bugs, mention your phone or computer and browser, and attach a screenshot if you can.
+6. Click **Submit new issue**.
+
+### Option 2: Make the change yourself (pull request)
+
+1. Click **Fork** at the top of this page to make your own copy.
+2. In your copy, open `index.html`, click the ✏️ pencil icon, and make your edit.
+3. Click **Commit changes**.
+4. Go back to this repository and click **Pull requests → New pull request → compare across forks**, then choose your fork.
+5. Explain what you changed and why, then click **Create pull request**.
+
+Each suggestion is reviewed before anything changes on the live tool.
+
 ---
 
 Made by Shivam Verma
